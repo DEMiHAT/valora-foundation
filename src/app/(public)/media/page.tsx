@@ -21,7 +21,7 @@ export default function Media() {
           <SectionHeading eyebrow="VALORA FOUNDATION" title="Foundation posts" />
           <div className="media-grid">
             {foundation.media.map((item) => (
-              <article className="media-card" key={item.id}>
+              <article className="media-card" id={item.id} key={item.id}>
                 <Image
                   src={item.image}
                   width={720}

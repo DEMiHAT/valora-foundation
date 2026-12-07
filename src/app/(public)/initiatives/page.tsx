@@ -35,8 +35,11 @@ export default function Initiatives() {
             <p>
               We’re developing practical learning opportunities that help young people build communication, confidence and leadership skills.
             </p>
-            <TextLink href="/contact">
-              Discuss a learning programme
+            <p>
+              Our first event under this initiative, “One Filter Coffee, One Conversation”, was held on 5 December 2026 in collaboration with Annapoorna.
+            </p>
+            <TextLink href="/media#one-filter-coffee-one-conversation">
+              See how it went
             </TextLink>
           </div>
         </div>

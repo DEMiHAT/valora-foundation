@@ -9,11 +9,11 @@ export const foundation = {
       id: "dialogue",
       number: "01",
       name: "Dialogue & leadership",
-      label: "IN DEVELOPMENT",
+      label: "FIRST EVENT HELD",
       description:
         "Practical opportunities to build communication, confidence and collaborative leadership.",
-      status: "In development",
-      href: "/initiatives#learning",
+      status: "Conducted · 5 Dec 2026",
+      href: "/media#one-filter-coffee-one-conversation",
       icon: "globe",
     },
     {
@@ -41,8 +41,25 @@ export const foundation = {
   ],
   team: [] as { name: string; role: string; bio: string }[],
   partners: [] as { name: string; role: string; url: string; logo: string }[],
-  announcements: [] as { id: string; date: string; title: string; description: string; href: string }[],
+  announcements: [
+    {
+      id: "one-filter-coffee-one-conversation",
+      date: "5 December 2026",
+      title: "One Filter Coffee, One Conversation",
+      description:
+        "Our first youth forum event, held in collaboration with Annapoorna, brought young people together over conversation and filter coffee.",
+      href: "/media#one-filter-coffee-one-conversation",
+    },
+  ],
   media: [
+    {
+      id: "one-filter-coffee-one-conversation",
+      title: "One Filter Coffee, One Conversation",
+      category: "A YOUTH FORUM INITIATIVE · WITH ANNAPOORNA",
+      image: "/media/one-filter-coffee-one-conversation.jpg",
+      description:
+        "Held on 5 December 2026 in collaboration with Annapoorna, this youth forum brought people together over a shared filter coffee and open conversation.",
+    },
     {
       id: "vision",
       title: "The Valora vision",
