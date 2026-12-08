@@ -40,6 +40,7 @@ const schema = z.discriminatedUnion("type", [
       description: z.string().min(1).max(300),
       amount: z.number().min(0).max(1000000),
       receiptLink: z.string().url().max(500).optional(),
+      receiptFileId: z.string().optional(),
     })).min(1),
     note: z.string().max(1000).optional(),
   }),

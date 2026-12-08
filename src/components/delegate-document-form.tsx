@@ -27,19 +27,13 @@ export function DelegateDocumentForm({
     setBusy(true);
     setError("");
     const fields = new FormData(e.currentTarget);
+    fields.set("event_id", eventId);
+    fields.set("committee_id", committeeId);
+    fields.set("registration_id", registrationId);
     try {
       const r = await fetch("/api/delegate/document", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          event_id: eventId,
-          committee_id: committeeId,
-          registration_id: registrationId,
-          type: fields.get("type"),
-          title: fields.get("title"),
-          content: fields.get("content") || "",
-          link: fields.get("link") || undefined,
-        }),
+        body: fields,
       });
       const data = await r.json();
       if (!r.ok) throw Error(data.error);
@@ -77,6 +71,10 @@ export function DelegateDocumentForm({
       <label>
         Link (Google Doc, Drive, etc. — optional)
         <input name="link" type="url" placeholder="https://" />
+      </label>
+      <label>
+        Attach a file (PDF, Word, image — optional, max 8MB)
+        <input name="file" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt" />
       </label>
       {error && <div className="form-error" role="alert">{error}</div>}
       <div className="delegate-doc-actions">

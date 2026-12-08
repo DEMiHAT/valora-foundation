@@ -64,7 +64,9 @@ export function PoWorkspace({
   const [items, setItems] = useState<ReimbursementItem[]>([
     { category: "TRAVEL", description: "", amount: 0 },
   ]);
+  const [receiptFiles, setReceiptFiles] = useState<(File | null)[]>([null]);
   const [reimbursed, setReimbursed] = useState(false);
+  const [reimburseBusy, setReimburseBusy] = useState(false);
   const remaining = useRemaining(session);
 
   const base = { event_id: eventId, committee_id: committeeId };
@@ -142,8 +144,36 @@ export function PoWorkspace({
           </button>
         </div>
         <ol className="po-gsl-list">
-          {session.gsl.map((g) => (
+          {session.gsl.map((g, i) => (
             <li key={g.registration_id} className={`po-gsl-entry po-gsl-${g.status.toLowerCase()}`}>
+              {g.status === "QUEUED" && (
+                <span className="po-gsl-reorder">
+                  <button
+                    type="button"
+                    aria-label="Move up"
+                    disabled={busy || i === 0}
+                    onClick={() => {
+                      const order = session.gsl.map((x) => x.registration_id);
+                      [order[i - 1], order[i]] = [order[i], order[i - 1]];
+                      act({ type: "gsl-reorder", order });
+                    }}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Move down"
+                    disabled={busy || i === session.gsl.length - 1}
+                    onClick={() => {
+                      const order = session.gsl.map((x) => x.registration_id);
+                      [order[i + 1], order[i]] = [order[i], order[i + 1]];
+                      act({ type: "gsl-reorder", order });
+                    }}
+                  >
+                    ↓
+                  </button>
+                </span>
+              )}
               <span>{g.name}</span>
               <span className="status-badge">{g.status}</span>
               {g.status === "QUEUED" && (
@@ -202,6 +232,7 @@ export function PoWorkspace({
                 <span className="po-doc-author">{d.participant_name}</span>
                 {d.content && <p>{d.content}</p>}
                 {d.link && <a href={d.link} target="_blank" rel="noreferrer">{d.link}</a>}
+                {d.fileId && <a href={`/api/files/${d.fileId}`}>{d.fileName ?? "Download file"}</a>}
                 <span className="status-badge">{d.status}</span>
               </div>
               {d.status === "SUBMITTED" && (
@@ -291,27 +322,69 @@ export function PoWorkspace({
                   onChange={(e) => setItems((prev) => prev.map((it, idx) => (idx === i ? { ...it, amount: Number(e.target.value) } : it)))}
                 />
                 <input
-                  placeholder="Receipt link (optional)"
-                  value={item.receiptLink ?? ""}
-                  onChange={(e) => setItems((prev) => prev.map((it, idx) => (idx === i ? { ...it, receiptLink: e.target.value || undefined } : it)))}
+                  type="file"
+                  accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt"
+                  onChange={(e) => setReceiptFiles((prev) => prev.map((f, idx) => (idx === i ? e.target.files?.[0] ?? null : f)))}
                 />
-                <button type="button" onClick={() => setItems((prev) => prev.filter((_, idx) => idx !== i))} disabled={items.length <= 1}><X size={14} /></button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setItems((prev) => prev.filter((_, idx) => idx !== i));
+                    setReceiptFiles((prev) => prev.filter((_, idx) => idx !== i));
+                  }}
+                  disabled={items.length <= 1}
+                >
+                  <X size={14} />
+                </button>
               </div>
             ))}
-            <button type="button" className="button" onClick={() => setItems((prev) => [...prev, { category: "OTHER", description: "", amount: 0 }])}>
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                setItems((prev) => [...prev, { category: "OTHER", description: "", amount: 0 }]);
+                setReceiptFiles((prev) => [...prev, null]);
+              }}
+            >
               Add another expense
             </button>
             <p className="po-eval-total">Total: ₹{items.reduce((s, i) => s + (i.amount || 0), 0)}</p>
+            {error && <div className="form-error" role="alert">{error}</div>}
             <button
               type="button"
               className="button button-primary"
-              disabled={busy}
+              disabled={reimburseBusy}
               onClick={async () => {
-                await act({ type: "reimbursement-submit", items: items.filter((i) => i.description && i.amount > 0) });
-                setReimbursed(true);
+                setReimburseBusy(true);
+                setError("");
+                try {
+                  const uploaded = await Promise.all(
+                    items.map(async (item, i) => {
+                      const f = receiptFiles[i];
+                      if (!f) return item;
+                      const fd = new FormData();
+                      fd.set("file", f);
+                      const r = await fetch("/api/po/upload-receipt", { method: "POST", body: fd });
+                      const data = await r.json();
+                      if (!r.ok) throw Error(data.error ?? "Could not upload receipt.");
+                      return { ...item, receiptFileId: data.fileId as string };
+                    })
+                  );
+                  await postAction({
+                    ...base,
+                    type: "reimbursement-submit",
+                    items: uploaded.filter((i) => i.description && i.amount > 0),
+                  });
+                  setReimbursed(true);
+                  router.refresh();
+                } catch (err) {
+                  setError((err as Error).message);
+                } finally {
+                  setReimburseBusy(false);
+                }
               }}
             >
-              Submit for reimbursement
+              {reimburseBusy ? "Submitting…" : "Submit for reimbursement"}
             </button>
           </div>
         )}

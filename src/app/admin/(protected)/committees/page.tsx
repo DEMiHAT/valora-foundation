@@ -18,6 +18,7 @@ export default async function CommitteesAdminPage() {
       reimbursements={state.reimbursements ?? []}
       allocations={state.allocations}
       registrations={state.registrations}
+      notifications={state.notifications ?? []}
     />
   );
 }

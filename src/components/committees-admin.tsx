@@ -10,6 +10,7 @@ import type {
   Reimbursement,
   Allocation,
   Registration,
+  Notification,
 } from "@/lib/models";
 
 type EventSummary = { id: string; shortTitle: string; committees: { id: string; name: string }[] };
@@ -104,6 +105,7 @@ export function CommitteesAdmin({
   reimbursements,
   allocations,
   registrations,
+  notifications,
 }: {
   events: EventSummary[];
   presidingOfficers: PresidingOfficer[];
@@ -113,11 +115,14 @@ export function CommitteesAdmin({
   reimbursements: Reimbursement[];
   allocations: Allocation[];
   registrations: Registration[];
+  notifications: Notification[];
 }) {
   const router = useRouter();
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<PresidingOfficer | null>(null);
   const [busyId, setBusyId] = useState("");
+  const [notifyError, setNotifyError] = useState("");
+  const [notifyBusy, setNotifyBusy] = useState(false);
 
   async function act(body: Record<string, unknown>, id: string) {
     setBusyId(id);
@@ -165,6 +170,9 @@ export function CommitteesAdmin({
                     <span>{present}/{committeeAllocations.length} present</span>
                     <span>{pendingDocs} docs pending</span>
                   </div>
+                  <a className="text-link control-room-export" href={`/api/admin/attendance-export?event_id=${ev.id}&committee_id=${c.id}`}>
+                    Export attendance CSV
+                  </a>
                 </div>
               );
             })
@@ -183,7 +191,7 @@ export function CommitteesAdmin({
                 const committee = ev?.committees.find((c) => c.id === po.committee_id);
                 return (
                   <tr key={po.po_id}>
-                    <td><strong>{po.name}</strong></td>
+                    <td><strong>{po.name}</strong> <a className="text-link" href={`/po-profiles/${po.po_id}`} target="_blank" rel="noreferrer">profile</a></td>
                     <td>{committee?.name ?? po.committee_id} · {ev?.shortTitle}</td>
                     <td>{po.email}</td>
                     <td>{po.verified ? <Check size={15} /> : <X size={15} />}</td>
@@ -204,7 +212,7 @@ export function CommitteesAdmin({
         <h2>Evaluations</h2>
         <div className="admin-table-wrap">
           <table className="admin-table">
-            <thead><tr><th>Delegate</th><th>Committee</th><th>Total</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Delegate</th><th>Committee</th><th>Total</th><th>Award nomination</th><th>Status</th><th></th></tr></thead>
             <tbody>
               {evaluations.map((ev) => {
                 const event = events.find((e) => e.id === ev.event_id);
@@ -214,11 +222,17 @@ export function CommitteesAdmin({
                     <td>{ev.participant_name}</td>
                     <td>{committee?.name ?? ev.committee_id}</td>
                     <td>{ev.total}/100</td>
-                    <td><span className="status-badge">{ev.status}</span></td>
+                    <td>{ev.awardNomination ?? "—"}</td>
+                    <td><span className="status-badge">{ev.status}</span>{ev.awarded && <span className="status-badge po-awarded">AWARDED</span>}</td>
                     <td>
                       {ev.status === "SUBMITTED" && (
                         <button className="table-detail" disabled={busyId === ev.evaluation_id} onClick={() => act({ type: "evaluation-lock", evaluation_id: ev.evaluation_id }, ev.evaluation_id)}>
                           <Lock size={14} /> Lock
+                        </button>
+                      )}
+                      {ev.awardNomination && (
+                        <button className="table-detail" disabled={busyId === ev.evaluation_id} onClick={() => act({ type: "evaluation-award-toggle", evaluation_id: ev.evaluation_id }, ev.evaluation_id)}>
+                          {ev.awarded ? "Unmark award" : "Mark awarded"}
                         </button>
                       )}
                     </td>
@@ -261,7 +275,17 @@ export function CommitteesAdmin({
                 const po = presidingOfficers.find((p) => p.po_id === r.po_id);
                 return (
                   <tr key={r.reimbursement_id}>
-                    <td>{po?.name ?? r.po_id}</td>
+                    <td>
+                      {po?.name ?? r.po_id}
+                      <div className="reimbursement-items">
+                        {r.items.map((item, i) => (
+                          <span key={i}>
+                            {item.description} (₹{item.amount})
+                            {item.receiptFileId && <a href={`/api/files/${item.receiptFileId}`}> receipt</a>}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
                     <td>₹{r.total}</td>
                     <td><span className="status-badge">{r.status}</span></td>
                     <td>
@@ -282,6 +306,54 @@ export function CommitteesAdmin({
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="admin-section">
+        <h2>Notifications</h2>
+        <form
+          className="notify-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setNotifyBusy(true);
+            setNotifyError("");
+            const f = new FormData(e.currentTarget);
+            try {
+              await post({ type: "notification-post", audience: f.get("audience"), title: f.get("title"), body: f.get("body") });
+              (e.target as HTMLFormElement).reset();
+              router.refresh();
+            } catch (err) {
+              setNotifyError((err as Error).message);
+            } finally {
+              setNotifyBusy(false);
+            }
+          }}
+        >
+          <select name="audience" defaultValue="EVERYONE">
+            <option value="EVERYONE">Everyone</option>
+            <option value="ALL_DELEGATES">All delegates</option>
+            <option value="ALL_POS">All presiding officers</option>
+          </select>
+          <input name="title" placeholder="Title" required maxLength={200} />
+          <input name="body" placeholder="Message" required maxLength={2000} />
+          <button type="submit" className="button button-primary" disabled={notifyBusy}>Post</button>
+        </form>
+        {notifyError && <div className="form-error" role="alert">{notifyError}</div>}
+        <ul className="notify-list">
+          {notifications.map((n) => (
+            <li key={n.id}>
+              <span className="status-badge">{n.audience.replace(/_/g, " ")}</span>
+              <strong>{n.title}</strong> {n.body}
+              <button
+                type="button"
+                disabled={busyId === n.id}
+                onClick={() => act({ type: "notification-delete", notification_id: n.id }, n.id)}
+              >
+                <Trash2 size={13} />
+              </button>
+            </li>
+          ))}
+          {notifications.length === 0 && <li>No notifications posted yet.</li>}
+        </ul>
       </section>
     </div>
   );

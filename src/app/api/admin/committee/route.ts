@@ -24,7 +24,15 @@ const schema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("po-delete"), po_id: z.string() }),
   z.object({ type: z.literal("evaluation-lock"), evaluation_id: z.string() }),
+  z.object({ type: z.literal("evaluation-award-toggle"), evaluation_id: z.string() }),
   z.object({ type: z.literal("reimbursement-decide"), reimbursement_id: z.string(), action: z.enum(["approve", "reject", "paid"]) }),
+  z.object({
+    type: z.literal("notification-post"),
+    audience: z.enum(["ALL_DELEGATES", "ALL_POS", "EVERYONE"]),
+    title: z.string().min(1).max(200),
+    body: z.string().min(1).max(2000),
+  }),
+  z.object({ type: z.literal("notification-delete"), notification_id: z.string() }),
 ]);
 
 export async function POST(request: Request) {
@@ -59,6 +67,12 @@ export async function POST(request: Request) {
       result = await repo.poCommand({ action: "delete", po_id: input.po_id }, session.username);
     } else if (input.type === "evaluation-lock") {
       result = await repo.lockEvaluation(input.evaluation_id, session.username);
+    } else if (input.type === "evaluation-award-toggle") {
+      result = await repo.toggleAward(input.evaluation_id, session.username);
+    } else if (input.type === "notification-post") {
+      result = await repo.postNotification(input.audience, input.title, input.body, session.username);
+    } else if (input.type === "notification-delete") {
+      result = await repo.deleteNotification(input.notification_id, session.username);
     } else {
       result = await repo.decideReimbursement(input.reimbursement_id, input.action, session.username);
     }

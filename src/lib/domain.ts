@@ -47,6 +47,8 @@ export function emptyState(): DomainState {
     documents: [],
     evaluations: [],
     reimbursements: [],
+    uploads: [],
+    notifications: [],
     counters: {},
     rateLimits: {},
     matrices: {},

@@ -6,6 +6,7 @@ import { repository } from "@/lib/repository";
 import { getEvent, eventDate } from "@/data/events";
 import { DelegateLogoutButton } from "@/components/delegate-logout-button";
 import { DelegateDocumentForm } from "@/components/delegate-document-form";
+import { DelegateProfileForm } from "@/components/delegate-profile-form";
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Delegate dashboard",
@@ -21,13 +22,15 @@ function statusLabel(status: string) {
 export default async function DelegateDashboard() {
   const session = await requireDelegatePage();
   const repo = repository();
-  const views = await repo.delegateViews(session.email);
+  const [views, state] = await Promise.all([repo.delegateViews(session.email), repo.snapshot()]);
+  const notifications = (state.notifications ?? []).filter(
+    (n) => n.audience === "ALL_DELEGATES" || n.audience === "EVERYONE"
+  );
   const committeePanels = await Promise.all(
     views
       .filter((v) => v.allocation)
       .map(async (v) => {
         const gsession = await repo.committeeSession(v.registration.event_id, v.allocation!.committee_id);
-        const state = await repo.snapshot();
         const ownDocs = (state.documents ?? []).filter(
           (d) => d.registration_id === v.registration.registration_id
         );
@@ -52,6 +55,18 @@ export default async function DelegateDashboard() {
           Welcome back, <em>{views[0]?.participant.name ?? "delegate"}.</em>
         </h1>
         <p className="delegate-email">{session.email}</p>
+        <DelegateProfileForm bio={views[0]?.participant.bio} photo={views[0]?.participant.photo} />
+
+        {notifications.length > 0 && (
+          <div className="delegate-notifications">
+            {notifications.slice(0, 3).map((n) => (
+              <div className="delegate-notification" key={n.id}>
+                <strong>{n.title}</strong>
+                <p>{n.body}</p>
+              </div>
+            ))}
+          </div>
+        )}
 
         <section className="delegate-section">
           <h2>My conferences</h2>
@@ -93,12 +108,20 @@ export default async function DelegateDashboard() {
                       </p>
                     )}
                     {v.credential && (
-                      <Link
-                        className="text-link delegate-id-link"
-                        href={`/verify/${v.credential.credential_id}?token=${v.credential.token}`}
-                      >
-                        <QrCode size={16} /> View my Valora E-ID
-                      </Link>
+                      <div className="delegate-credential-links">
+                        <Link
+                          className="text-link delegate-id-link"
+                          href={`/verify/${v.credential.credential_id}?token=${v.credential.token}`}
+                        >
+                          <QrCode size={16} /> View my Valora E-ID
+                        </Link>
+                        <a
+                          className="text-link delegate-id-link"
+                          href={`/api/certificate/${v.credential.token}`}
+                        >
+                          <FileText size={16} /> Download certificate
+                        </a>
+                      </div>
                     )}
                     {v.allocation && (() => {
                       const panel = committeePanels.find((p) => p.registrationId === v.registration.registration_id);
@@ -124,6 +147,9 @@ export default async function DelegateDashboard() {
                               <div className="delegate-doc-row" key={d.document_id}>
                                 <FileText size={14} />
                                 <span>{d.title}</span>
+                                {d.fileId && (
+                                  <a href={`/api/files/${d.fileId}`} className="text-link">{d.fileName ?? "file"}</a>
+                                )}
                                 <span className="status-badge">{d.status}</span>
                               </div>
                             ))}

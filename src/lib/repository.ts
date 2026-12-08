@@ -52,12 +52,19 @@ import {
   lockEvaluation as domainLockEvaluation,
   submitReimbursement as domainSubmitReimbursement,
   decideReimbursement as domainDecideReimbursement,
+  toggleAward as domainToggleAward,
+  recordUpload as domainRecordUpload,
+  getUpload as domainGetUpload,
+  postNotification as domainPostNotification,
+  deleteNotification as domainDeleteNotification,
+  updateParticipantProfile as domainUpdateParticipantProfile,
   type PoCommandInput,
   type GslAction,
   type TimerAction,
   type DocumentSubmitInput,
   type EvaluationSaveInput,
   type ReimbursementSubmitInput,
+  type UploadInput,
 } from "./committee-domain";
 import type {
   PresidingOfficer,
@@ -65,6 +72,10 @@ import type {
   DelegateDocument,
   Evaluation,
   Reimbursement,
+  UploadMeta,
+  Notification,
+  NotificationAudience,
+  Participant,
 } from "./models";
 import type {
   AdminCommand,
@@ -118,6 +129,12 @@ export interface Repository {
   lockEvaluation(evaluationId: string, actor: string): Promise<Evaluation>;
   submitReimbursement(input: ReimbursementSubmitInput): Promise<Reimbursement>;
   decideReimbursement(reimbursementId: string, action: "approve" | "reject" | "paid", actor: string): Promise<Reimbursement>;
+  toggleAward(evaluationId: string, actor: string): Promise<Evaluation>;
+  recordUpload(input: UploadInput): Promise<UploadMeta>;
+  getUpload(id: string): Promise<UploadMeta | null>;
+  postNotification(audience: NotificationAudience, title: string, body: string, actor: string): Promise<Notification>;
+  deleteNotification(id: string, actor: string): Promise<Notification>;
+  updateParticipantProfile(email: string, bio: string, photo: string | undefined): Promise<Participant>;
   rateLimit(key: string, limit: number, windowMs: number): Promise<boolean>;
   matrix(
     eventId: string,
@@ -277,6 +294,24 @@ class LocalRepository implements Repository {
   }
   decideReimbursement(reimbursementId: string, action: "approve" | "reject" | "paid", actor: string) {
     return this.transact((s) => domainDecideReimbursement(s, reimbursementId, action, runtime, actor));
+  }
+  toggleAward(evaluationId: string, actor: string) {
+    return this.transact((s) => domainToggleAward(s, evaluationId, runtime, actor));
+  }
+  recordUpload(input: UploadInput) {
+    return this.transact((s) => domainRecordUpload(s, input, runtime));
+  }
+  getUpload(id: string) {
+    return this.transact((s) => domainGetUpload(s, id));
+  }
+  postNotification(audience: NotificationAudience, title: string, body: string, actor: string) {
+    return this.transact((s) => domainPostNotification(s, audience, title, body, runtime, actor));
+  }
+  deleteNotification(id: string, actor: string) {
+    return this.transact((s) => domainDeleteNotification(s, id, runtime, actor));
+  }
+  updateParticipantProfile(email: string, bio: string, photo: string | undefined) {
+    return this.transact((s) => domainUpdateParticipantProfile(s, email, bio, photo, runtime));
   }
   matrix(
     eventId: string,
@@ -442,6 +477,24 @@ class AppsScriptRepository implements Repository {
   }
   decideReimbursement(reimbursementId: string, action: "approve" | "reject" | "paid", actor: string) {
     return this.call<Reimbursement>("decide-reimbursement", { reimbursementId, action, actor });
+  }
+  toggleAward(evaluationId: string, actor: string) {
+    return this.call<Evaluation>("toggle-award", { evaluationId, actor });
+  }
+  recordUpload(input: UploadInput) {
+    return this.call<UploadMeta>("record-upload", { input });
+  }
+  getUpload(id: string) {
+    return this.call<UploadMeta | null>("get-upload", { id });
+  }
+  postNotification(audience: NotificationAudience, title: string, body: string, actor: string) {
+    return this.call<Notification>("post-notification", { audience, title, body, actor });
+  }
+  deleteNotification(id: string, actor: string) {
+    return this.call<Notification>("delete-notification", { id, actor });
+  }
+  updateParticipantProfile(email: string, bio: string, photo: string | undefined) {
+    return this.call<Participant>("update-profile", { email, bio, photo });
   }
   matrix(
     eventId: string,

@@ -10,6 +10,10 @@ import type {
   EvaluationScores,
   Reimbursement,
   ReimbursementItem,
+  UploadMeta,
+  UploadScope,
+  Notification,
+  NotificationAudience,
 } from "./models";
 
 export function presidingOfficers(state: DomainState) {
@@ -26,6 +30,12 @@ export function evaluations(state: DomainState) {
 }
 export function reimbursements(state: DomainState) {
   return (state.reimbursements ??= []);
+}
+export function uploads(state: DomainState) {
+  return (state.uploads ??= []);
+}
+export function notifications(state: DomainState) {
+  return (state.notifications ??= []);
 }
 
 function findCommittee(event: FoundationEvent, committeeId: string) {
@@ -270,6 +280,7 @@ export interface DocumentSubmitInput {
   title: string;
   content: string;
   link?: string;
+  fileId?: string;
 }
 export function submitDocument(
   state: DomainState,
@@ -287,8 +298,14 @@ export function submitDocument(
     throw new DomainError("FORBIDDEN", "You can only submit documents for your allocated committee.", 403);
   const participant = state.participants.find((p) => p.participant_id === registration.participant_id);
   if (!input.title.trim()) throw new DomainError("TITLE", "Enter a document title.");
-  if (!input.content.trim() && !input.link?.trim())
-    throw new DomainError("CONTENT", "Add document text or a link.");
+  let file: UploadMeta | undefined;
+  if (input.fileId) {
+    file = uploads(state).find((u) => u.id === input.fileId);
+    if (!file || file.scope !== "document" || file.owner_registration_id !== input.registration_id)
+      throw new DomainError("FORBIDDEN", "That file was not uploaded for this submission.", 403);
+  }
+  if (!input.content.trim() && !input.link?.trim() && !file)
+    throw new DomainError("CONTENT", "Add document text, a link, or a file.");
   const docs = documents(state);
   const version =
     docs.filter((d) => d.registration_id === input.registration_id && d.type === input.type).length + 1;
@@ -302,6 +319,8 @@ export function submitDocument(
     title: input.title.trim(),
     content: input.content.trim(),
     link: input.link?.trim() || undefined,
+    fileId: file?.id,
+    fileName: file?.filename,
     status: "SUBMITTED",
     version,
     submitted_at: runtime.now(),
@@ -385,6 +404,7 @@ export function saveEvaluation(
       scores,
       total: scoreTotal(scores),
       awardNomination: input.awardNomination?.trim() || undefined,
+      awarded: false,
       status: input.submit ? "SUBMITTED" : "DRAFT",
       updated_at: runtime.now(),
     };
@@ -410,6 +430,20 @@ export function lockEvaluation(
   return record;
 }
 
+export function toggleAward(
+  state: DomainState,
+  evaluationId: string,
+  runtime: Runtime,
+  actor: string
+): Evaluation {
+  const record = evaluations(state).find((e) => e.evaluation_id === evaluationId);
+  if (!record) throw new DomainError("NOT_FOUND", "Evaluation not found.", 404);
+  record.awarded = !record.awarded;
+  record.updated_at = runtime.now();
+  audit(state, runtime, "evaluation-award-toggled", record.evaluation_id, actor, String(record.awarded));
+  return record;
+}
+
 export interface ReimbursementSubmitInput {
   po_id: string;
   event_id: string;
@@ -426,6 +460,13 @@ export function submitReimbursement(
   if (!presidingOfficers(state).some((p) => p.po_id === input.po_id))
     throw new DomainError("NOT_FOUND", "Presiding officer not found.", 404);
   if (input.items.length === 0) throw new DomainError("EMPTY", "Add at least one expense item.");
+  for (const item of input.items) {
+    if (!item.receiptFileId) continue;
+    const file = uploads(state).find((u) => u.id === item.receiptFileId);
+    if (!file || file.scope !== "receipt" || file.owner_po_id !== input.po_id)
+      throw new DomainError("FORBIDDEN", "A receipt file does not belong to this submission.", 403);
+    item.receiptFileName = file.filename;
+  }
   const total = input.items.reduce((sum, item) => sum + Math.max(0, item.amount), 0);
   const record: Reimbursement = {
     reimbursement_id: "RB-" + runtime.uuid(),
@@ -455,4 +496,68 @@ export function decideReimbursement(
   record.decided_at = runtime.now();
   audit(state, runtime, "reimbursement-" + action, record.reimbursement_id, actor, String(record.total));
   return record;
+}
+
+export interface UploadInput {
+  filename: string;
+  mimetype: string;
+  size: number;
+  scope: UploadScope;
+  event_id: string;
+  committee_id: string;
+  owner_registration_id?: string;
+  owner_po_id?: string;
+}
+export function recordUpload(state: DomainState, input: UploadInput, runtime: Runtime): UploadMeta {
+  const meta: UploadMeta = { id: "UP-" + runtime.uuid(), created_at: runtime.now(), ...input };
+  uploads(state).push(meta);
+  return meta;
+}
+export function getUpload(state: DomainState, id: string): UploadMeta | null {
+  return uploads(state).find((u) => u.id === id) ?? null;
+}
+
+export function postNotification(
+  state: DomainState,
+  audience: NotificationAudience,
+  title: string,
+  body: string,
+  runtime: Runtime,
+  actor: string
+): Notification {
+  if (!title.trim() || !body.trim()) throw new DomainError("EMPTY", "Enter a title and message.");
+  const record: Notification = {
+    id: "NT-" + runtime.uuid(),
+    audience,
+    title: title.trim(),
+    body: body.trim(),
+    created_at: runtime.now(),
+  };
+  notifications(state).unshift(record);
+  audit(state, runtime, "notification-posted", record.id, actor, title);
+  return record;
+}
+export function deleteNotification(state: DomainState, id: string, runtime: Runtime, actor: string) {
+  const list = notifications(state);
+  const index = list.findIndex((n) => n.id === id);
+  if (index < 0) throw new DomainError("NOT_FOUND", "Notification not found.", 404);
+  const [removed] = list.splice(index, 1);
+  audit(state, runtime, "notification-deleted", id, actor, removed.title);
+  return removed;
+}
+
+export function updateParticipantProfile(
+  state: DomainState,
+  email: string,
+  bio: string,
+  photo: string | undefined,
+  runtime: Runtime
+) {
+  const normalized = email.trim().toLowerCase();
+  const participant = state.participants.find((p) => p.email.toLowerCase() === normalized);
+  if (!participant) throw new DomainError("NOT_FOUND", "Delegate profile not found.", 404);
+  participant.bio = bio.trim().slice(0, 1000) || undefined;
+  participant.photo = photo?.trim() || undefined;
+  audit(state, runtime, "profile-updated", participant.participant_id, normalized, "");
+  return participant;
 }

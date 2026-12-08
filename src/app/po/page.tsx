@@ -4,6 +4,7 @@ import { getEvent } from "@/data/events";
 import { notFound } from "next/navigation";
 import { PoWorkspace } from "@/components/po-workspace";
 import { DelegateLogoutButton } from "@/components/delegate-logout-button";
+import Link from "next/link";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Presiding officer workspace", robots: { index: false, follow: false } };
 export default async function PoDashboard() {
@@ -26,6 +27,9 @@ export default async function PoDashboard() {
   const evaluations = (state.evaluations ?? []).filter(
     (e) => e.event_id === po.event_id && e.committee_id === po.committee_id
   );
+  const notifications = (state.notifications ?? []).filter(
+    (n) => n.audience === "ALL_POS" || n.audience === "EVERYONE"
+  );
   return (
     <main id="main" className="delegate-dashboard">
       <header className="delegate-header">
@@ -33,8 +37,21 @@ export default async function PoDashboard() {
           <span className="micro-label">{committee.name} · {event.shortTitle}</span>
           <strong className="po-header-title">{po.name}</strong>
         </div>
-        <DelegateLogoutButton logoutUrl="/api/po/logout" redirectUrl="/po/login" />
+        <div className="po-header-actions">
+          <Link href={`/po-profiles/${po.po_id}`} target="_blank" className="text-link">View public profile</Link>
+          <DelegateLogoutButton logoutUrl="/api/po/logout" redirectUrl="/po/login" />
+        </div>
       </header>
+      {notifications.length > 0 && (
+        <div className="container delegate-notifications">
+          {notifications.slice(0, 3).map((n) => (
+            <div className="delegate-notification" key={n.id}>
+              <strong>{n.title}</strong>
+              <p>{n.body}</p>
+            </div>
+          ))}
+        </div>
+      )}
       <PoWorkspace
         eventId={po.event_id}
         committeeId={po.committee_id}

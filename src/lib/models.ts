@@ -57,6 +57,8 @@ export interface Participant {
   email: string;
   phone: string;
   experience: Experience;
+  bio?: string;
+  photo?: string;
 }
 export interface Registration {
   registration_id: string;
@@ -248,6 +250,8 @@ export interface DelegateDocument {
   title: string;
   content: string;
   link?: string;
+  fileId?: string;
+  fileName?: string;
   status: DocumentStatus;
   feedback?: string;
   version: number;
@@ -273,6 +277,7 @@ export interface Evaluation {
   scores: EvaluationScores;
   total: number;
   awardNomination?: string;
+  awarded: boolean;
   status: EvaluationStatus;
   updated_at: string;
 }
@@ -282,6 +287,8 @@ export interface ReimbursementItem {
   description: string;
   amount: number;
   receiptLink?: string;
+  receiptFileId?: string;
+  receiptFileName?: string;
 }
 export interface Reimbursement {
   reimbursement_id: string;
@@ -294,10 +301,33 @@ export interface Reimbursement {
   submitted_at: string;
   decided_at?: string;
 }
+export type UploadScope = "document" | "receipt";
+export interface UploadMeta {
+  id: string;
+  filename: string;
+  mimetype: string;
+  size: number;
+  scope: UploadScope;
+  event_id: string;
+  committee_id: string;
+  owner_registration_id?: string;
+  owner_po_id?: string;
+  created_at: string;
+}
+export type NotificationAudience = "ALL_DELEGATES" | "ALL_POS" | "EVERYONE";
+export interface Notification {
+  id: string;
+  audience: NotificationAudience;
+  title: string;
+  body: string;
+  created_at: string;
+}
 export interface StoreState {
   participants: Participant[];
   registrations: Registration[];
   allocations: Allocation[];
+  uploads: UploadMeta[];
+  notifications: Notification[];
   credentials: Credential[];
   audit: Audit[];
   outbox: EmailMessage[];
