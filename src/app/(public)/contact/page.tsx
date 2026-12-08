@@ -52,6 +52,10 @@ export default function Contact() {
             </p>
             <TextLink href="/people">Meet our people</TextLink>
             <p>
+              Registering for the Global Youth Governance Summit — Model United Nations, 8–10 January 2027?
+            </p>
+            <TextLink href="/mun">See committees, fees & itinerary</TextLink>
+            <p>
               Is your school interested in hosting a Valora MUN conference?
             </p>
             <a

@@ -38,8 +38,11 @@ export default function Initiatives() {
             <p>
               Our first event under this initiative, “One Filter Coffee, One Conversation”, was held on 5 December 2026 in collaboration with Annapoorna.
             </p>
-            <TextLink href="/media#one-filter-coffee-one-conversation">
-              See how it went
+            <p>
+              Next up: the Global Youth Governance Summit — Model United Nations, 8–10 January 2027 at Avichi College of Arts & Science, with FICCI.
+            </p>
+            <TextLink href="/mun">
+              Explore GYGS MUN 2027
             </TextLink>
           </div>
         </div>
