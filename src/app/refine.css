@@ -155,6 +155,11 @@ h2 { line-height: 1.1; }
 }
 
 /* Second pass: hero details, partnership card, leftovers */
+.announcement-bar { position: relative; gap: 10px; }
+.announcement-bar > a { border-left: 0; padding-left: 0; }
+.announcement-bar > button { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); background: transparent; border: 0; color: inherit; opacity: .7; cursor: pointer; }
+.announcement-bar > button:hover { opacity: 1; }
+
 .orbit-text-link { font-size: 14px; }
 .orbit-bottom { font-size: 11px; }
 .public-main .orbital-value { border-radius: 8px; }
