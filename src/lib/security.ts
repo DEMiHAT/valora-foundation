@@ -43,6 +43,41 @@ export function issueSession(
   ).toString("base64url");
   return payload + "." + signature(payload, secret);
 }
+export function issueSignedToken(
+  payload: Record<string, unknown>,
+  secret: string,
+  ttlMs: number,
+  now = Date.now()
+) {
+  if (secret.length < 32)
+    throw Error("Session secret must be at least 32 characters.");
+  const encoded = Buffer.from(
+    JSON.stringify({ ...payload, exp: now + ttlMs, nonce: randomBytes(16).toString("hex") })
+  ).toString("base64url");
+  return encoded + "." + signature(encoded, secret);
+}
+export function readSignedToken<T extends Record<string, unknown>>(
+  token: string,
+  secret: string,
+  now = Date.now()
+): (T & { exp: number; nonce: string }) | null {
+  try {
+    if (secret.length < 32 || token.length > 1500) return null;
+    const parts = token.split(".");
+    if (parts.length !== 2) return null;
+    const [payload, provided] = parts,
+      expected = signature(payload, secret),
+      a = Buffer.from(provided),
+      b = Buffer.from(expected);
+    if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString());
+    if (typeof data.exp !== "number" || data.exp <= now || typeof data.nonce !== "string")
+      return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
 export function readSession(
   token: string,
   secret: string,

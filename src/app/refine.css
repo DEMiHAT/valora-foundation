@@ -296,7 +296,8 @@ h2 { line-height: 1.1; }
 .mun-facts { margin-top: 24px; }
 .mun-partners { display: flex; align-items: center; gap: 20px; margin-top: 20px; }
 .mun-partners img { height: 48px; width: auto; }
-.mun-register-cta { margin-top: 24px; }
+.mun-register-row { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin-top: 24px; }
+.mun-dashboard-link { font-size: 14px; }
 
 .mun-committee-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
 .mun-committee-card {
@@ -384,6 +385,29 @@ h2 { line-height: 1.1; }
 .mun-contact-card a { font-size: 14px; color: var(--navy); }
 
 .mun-event-card { border-top: 3px solid var(--gold); }
+
+/* Delegate dashboard */
+.delegate-dashboard { background: var(--cream); min-height: 100vh; }
+.delegate-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 32px; border-bottom: 1px solid var(--line); background: #fff; }
+.delegate-header .brand { display: flex; align-items: center; gap: 10px; }
+.delegate-header .brand span { font-family: var(--serif); font-size: 16px; letter-spacing: .04em; color: var(--ink); display: flex; flex-direction: column; }
+.delegate-header .brand small { font-size: 9px; letter-spacing: .22em; color: var(--muted); }
+.delegate-logout { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--wine); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 8px 16px; cursor: pointer; }
+.delegate-logout:hover { background: #f5f2ea; }
+.delegate-body { padding: 48px 0 80px; }
+.delegate-body h1 { font-size: 34px; margin-top: 10px; }
+.delegate-body h1 em { font-style: italic; color: var(--wine); }
+.delegate-email { margin-top: 6px; font-size: 14px; color: var(--muted); }
+.delegate-section { margin-top: 48px; }
+.delegate-section h2 { font-family: var(--serif); font-size: 24px; font-weight: 400; margin-bottom: 20px; }
+.delegate-conference-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
+.delegate-conference-card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 26px; border-top: 3px solid var(--gold); }
+.delegate-conference-card strong { display: block; font-family: var(--serif); font-size: 20px; font-weight: 400; margin-top: 6px; color: var(--ink); }
+.delegate-conference-card .event-facts { margin-top: 14px; gap: 16px; }
+.delegate-status-row { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.delegate-allocation { margin-top: 14px; font-size: 14px; color: var(--muted); }
+.delegate-allocation strong { display: inline; font-family: inherit; font-size: inherit; font-weight: 600; color: var(--ink); }
+.delegate-id-link { margin-top: 16px; display: inline-flex; align-items: center; gap: 8px; }
 
 @media (max-width: 700px) {
   .mun-committee-grid { grid-template-columns: 1fr; }

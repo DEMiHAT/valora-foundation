@@ -32,6 +32,7 @@ import {
   volunteerCount as domainVolunteerCount,
   volunteerCommand,
   managedEventCommand,
+  delegateViews,
   type DomainState,
   type Runtime,
 } from "./domain";
@@ -72,6 +73,7 @@ export interface Repository {
   importVolunteers(commands: VolunteerCommand[], actor: string): Promise<{ imported: number; skipped: number }>;
   manageEvent(command: ManagedEventCommand, actor: string): Promise<ManagedEvent>;
   verify(token: string, id?: string): Promise<PublicCredential | null>;
+  delegateViews(email: string): Promise<RegistrationView[]>;
   rateLimit(key: string, limit: number, windowMs: number): Promise<boolean>;
   matrix(
     eventId: string,
@@ -186,6 +188,9 @@ class LocalRepository implements Repository {
   }
   rateLimit(key: string, limit: number, windowMs: number) {
     return this.transact((s) => consumeRate(s, key, limit, windowMs, Date.now()));
+  }
+  delegateViews(email: string) {
+    return this.transact((s) => delegateViews(s, email));
   }
   matrix(
     eventId: string,
@@ -306,6 +311,9 @@ class AppsScriptRepository implements Repository {
   }
   rateLimit(key: string, limit: number, windowMs: number) {
     return this.call<boolean>("rate", { key, limit, windowMs });
+  }
+  delegateViews(email: string) {
+    return this.call<RegistrationView[]>("delegate-views", { email });
   }
   matrix(
     eventId: string,

@@ -181,6 +181,20 @@ export function view(state: DomainState, id: string): RegistrationView {
     credential: state.credentials.find((c) => c.registration_id === id),
   };
 }
+export function delegateViews(
+  state: DomainState,
+  email: string
+): RegistrationView[] {
+  const normalized = email.trim().toLowerCase();
+  const participant = state.participants.find(
+    (p) => p.email.toLowerCase() === normalized
+  );
+  if (!participant) return [];
+  return state.registrations
+    .filter((r) => r.participant_id === participant.participant_id)
+    .map((r) => view(state, r.registration_id))
+    .sort((a, b) => b.registration.created_at.localeCompare(a.registration.created_at));
+}
 function audit(
   state: DomainState,
   runtime: Runtime,

@@ -28,9 +28,14 @@ export default function Mun2027() {
               <Image key={p.name} src={p.logo} alt={p.name} width={64} height={64} />
             ))}
           </div>
-          <Link href={mun2027.registrationUrl} target="_blank" rel="noreferrer" className="button button-primary mun-register-cta">
-            Register for GYGS 2027 <ArrowUpRight size={17} />
-          </Link>
+          <div className="mun-register-row">
+            <Link href={mun2027.registrationUrl} target="_blank" rel="noreferrer" className="button button-primary mun-register-cta">
+              Register for GYGS 2027 <ArrowUpRight size={17} />
+            </Link>
+            <Link href="/delegate/login" className="text-link mun-dashboard-link">
+              Already registered? Sign in to your dashboard
+            </Link>
+          </div>
         </div>
       </section>
 
