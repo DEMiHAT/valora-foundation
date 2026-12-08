@@ -33,9 +33,39 @@ import {
   volunteerCommand,
   managedEventCommand,
   delegateViews,
+  findEvent,
   type DomainState,
   type Runtime,
 } from "./domain";
+import {
+  poCommand,
+  poByEmail as domainPoByEmail,
+  committeeDelegates as domainCommitteeDelegates,
+  getOrCreateSession,
+  gslAction as domainGslAction,
+  timerAction as domainTimerAction,
+  setAttendance as domainSetAttendance,
+  postAnnouncement as domainPostAnnouncement,
+  submitDocument as domainSubmitDocument,
+  reviewDocument as domainReviewDocument,
+  saveEvaluation as domainSaveEvaluation,
+  lockEvaluation as domainLockEvaluation,
+  submitReimbursement as domainSubmitReimbursement,
+  decideReimbursement as domainDecideReimbursement,
+  type PoCommandInput,
+  type GslAction,
+  type TimerAction,
+  type DocumentSubmitInput,
+  type EvaluationSaveInput,
+  type ReimbursementSubmitInput,
+} from "./committee-domain";
+import type {
+  PresidingOfficer,
+  CommitteeSession,
+  DelegateDocument,
+  Evaluation,
+  Reimbursement,
+} from "./models";
 import type {
   AdminCommand,
   RegistrationInput,
@@ -74,6 +104,20 @@ export interface Repository {
   manageEvent(command: ManagedEventCommand, actor: string): Promise<ManagedEvent>;
   verify(token: string, id?: string): Promise<PublicCredential | null>;
   delegateViews(email: string): Promise<RegistrationView[]>;
+  poCommand(input: PoCommandInput, actor: string): Promise<PresidingOfficer>;
+  poByEmail(email: string): Promise<PresidingOfficer | null>;
+  committeeDelegates(eventId: string, committeeId: string): Promise<{ registration_id: string; name: string; portfolio: string }[]>;
+  committeeSession(eventId: string, committeeId: string): Promise<CommitteeSession>;
+  gslAction(eventId: string, committeeId: string, action: GslAction, actor: string): Promise<CommitteeSession>;
+  timerAction(eventId: string, committeeId: string, action: TimerAction): Promise<CommitteeSession>;
+  setAttendance(eventId: string, committeeId: string, registrationId: string, status: "PRESENT" | "ABSENT", actor: string): Promise<CommitteeSession>;
+  postAnnouncement(eventId: string, committeeId: string, body: string, actor: string): Promise<CommitteeSession>;
+  submitDocument(input: DocumentSubmitInput): Promise<DelegateDocument>;
+  reviewDocument(documentId: string, action: "approve" | "revise" | "reject", feedback: string | undefined, actor: string): Promise<DelegateDocument>;
+  saveEvaluation(input: EvaluationSaveInput): Promise<Evaluation>;
+  lockEvaluation(evaluationId: string, actor: string): Promise<Evaluation>;
+  submitReimbursement(input: ReimbursementSubmitInput): Promise<Reimbursement>;
+  decideReimbursement(reimbursementId: string, action: "approve" | "reject" | "paid", actor: string): Promise<Reimbursement>;
   rateLimit(key: string, limit: number, windowMs: number): Promise<boolean>;
   matrix(
     eventId: string,
@@ -191,6 +235,48 @@ class LocalRepository implements Repository {
   }
   delegateViews(email: string) {
     return this.transact((s) => delegateViews(s, email));
+  }
+  poCommand(input: PoCommandInput, actor: string) {
+    return this.transact((s) => poCommand(s, input, events, runtime, actor));
+  }
+  poByEmail(email: string) {
+    return this.transact((s) => domainPoByEmail(s, email));
+  }
+  committeeDelegates(eventId: string, committeeId: string) {
+    return this.transact((s) => domainCommitteeDelegates(s, eventId, committeeId));
+  }
+  committeeSession(eventId: string, committeeId: string) {
+    return this.transact((s) => getOrCreateSession(s, findEvent(events, eventId), committeeId, runtime));
+  }
+  gslAction(eventId: string, committeeId: string, action: GslAction, actor: string) {
+    return this.transact((s) => domainGslAction(s, findEvent(events, eventId), committeeId, action, runtime, actor));
+  }
+  timerAction(eventId: string, committeeId: string, action: TimerAction) {
+    return this.transact((s) => domainTimerAction(s, findEvent(events, eventId), committeeId, action, runtime));
+  }
+  setAttendance(eventId: string, committeeId: string, registrationId: string, status: "PRESENT" | "ABSENT", actor: string) {
+    return this.transact((s) => domainSetAttendance(s, findEvent(events, eventId), committeeId, registrationId, status, runtime, actor));
+  }
+  postAnnouncement(eventId: string, committeeId: string, body: string, actor: string) {
+    return this.transact((s) => domainPostAnnouncement(s, findEvent(events, eventId), committeeId, body, runtime, actor));
+  }
+  submitDocument(input: DocumentSubmitInput) {
+    return this.transact((s) => domainSubmitDocument(s, input, events, runtime));
+  }
+  reviewDocument(documentId: string, action: "approve" | "revise" | "reject", feedback: string | undefined, actor: string) {
+    return this.transact((s) => domainReviewDocument(s, documentId, action, feedback, runtime, actor));
+  }
+  saveEvaluation(input: EvaluationSaveInput) {
+    return this.transact((s) => domainSaveEvaluation(s, input, events, runtime));
+  }
+  lockEvaluation(evaluationId: string, actor: string) {
+    return this.transact((s) => domainLockEvaluation(s, evaluationId, runtime, actor));
+  }
+  submitReimbursement(input: ReimbursementSubmitInput) {
+    return this.transact((s) => domainSubmitReimbursement(s, input, events, runtime));
+  }
+  decideReimbursement(reimbursementId: string, action: "approve" | "reject" | "paid", actor: string) {
+    return this.transact((s) => domainDecideReimbursement(s, reimbursementId, action, runtime, actor));
   }
   matrix(
     eventId: string,
@@ -314,6 +400,48 @@ class AppsScriptRepository implements Repository {
   }
   delegateViews(email: string) {
     return this.call<RegistrationView[]>("delegate-views", { email });
+  }
+  poCommand(input: PoCommandInput, actor: string) {
+    return this.call<PresidingOfficer>("po-command", { input, actor });
+  }
+  poByEmail(email: string) {
+    return this.call<PresidingOfficer | null>("po-by-email", { email });
+  }
+  committeeDelegates(eventId: string, committeeId: string) {
+    return this.call<{ registration_id: string; name: string; portfolio: string }[]>("committee-delegates", { eventId, committeeId });
+  }
+  committeeSession(eventId: string, committeeId: string) {
+    return this.call<CommitteeSession>("committee-session", { eventId, committeeId });
+  }
+  gslAction(eventId: string, committeeId: string, action: GslAction, actor: string) {
+    return this.call<CommitteeSession>("gsl-action", { eventId, committeeId, action, actor });
+  }
+  timerAction(eventId: string, committeeId: string, action: TimerAction) {
+    return this.call<CommitteeSession>("timer-action", { eventId, committeeId, action });
+  }
+  setAttendance(eventId: string, committeeId: string, registrationId: string, status: "PRESENT" | "ABSENT", actor: string) {
+    return this.call<CommitteeSession>("set-attendance", { eventId, committeeId, registrationId, status, actor });
+  }
+  postAnnouncement(eventId: string, committeeId: string, body: string, actor: string) {
+    return this.call<CommitteeSession>("post-announcement", { eventId, committeeId, body, actor });
+  }
+  submitDocument(input: DocumentSubmitInput) {
+    return this.call<DelegateDocument>("submit-document", { input });
+  }
+  reviewDocument(documentId: string, action: "approve" | "revise" | "reject", feedback: string | undefined, actor: string) {
+    return this.call<DelegateDocument>("review-document", { documentId, action, feedback, actor });
+  }
+  saveEvaluation(input: EvaluationSaveInput) {
+    return this.call<Evaluation>("save-evaluation", { input });
+  }
+  lockEvaluation(evaluationId: string, actor: string) {
+    return this.call<Evaluation>("lock-evaluation", { evaluationId, actor });
+  }
+  submitReimbursement(input: ReimbursementSubmitInput) {
+    return this.call<Reimbursement>("submit-reimbursement", { input });
+  }
+  decideReimbursement(reimbursementId: string, action: "approve" | "reject" | "paid", actor: string) {
+    return this.call<Reimbursement>("decide-reimbursement", { reimbursementId, action, actor });
   }
   matrix(
     eventId: string,

@@ -59,6 +59,27 @@ const advisoryBoard = [
     image: "/people/s-unni-krishnan.jpeg",
     imageClass: "people-portrait-unni",
   },
+  {
+    name: "Mr. R. Sathishraj",
+    valoraRole: "Strategic Advisor",
+    affiliation: "CEO & Founder, E-Crusaders",
+    image: "/people/r-sathishraj.jpeg",
+    imageClass: "people-portrait-sathishraj",
+  },
+  {
+    name: "Ms. Gomathi",
+    valoraRole: "Associate Advisor",
+    affiliation: "Director of Operations, Mahatma Schools, Madurai",
+    image: "/people/gomathi.jpeg",
+    imageClass: "people-portrait-gomathi",
+  },
+  {
+    name: "Mrs. K. Subadra",
+    valoraRole: "Senior Advisor",
+    affiliation: "Principal, Arise International School, Salem",
+    image: "/people/k-subadra.jpeg",
+    imageClass: "people-portrait-subadra",
+  },
 ] as const;
 
 export const metadata = { title: "People" };

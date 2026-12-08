@@ -2,14 +2,20 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LogOut } from "lucide-react";
-export function DelegateLogoutButton() {
+export function DelegateLogoutButton({
+  logoutUrl = "/api/delegate/logout",
+  redirectUrl = "/delegate/login",
+}: {
+  logoutUrl?: string;
+  redirectUrl?: string;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   async function logout() {
     setBusy(true);
     try {
-      await fetch("/api/delegate/logout", { method: "POST" });
-      router.replace("/delegate/login");
+      await fetch(logoutUrl, { method: "POST" });
+      router.replace(redirectUrl);
       router.refresh();
     } finally {
       setBusy(false);

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowUpRight, CalendarDays, MapPin, QrCode } from "lucide-react";
+import { ArrowUpRight, CalendarDays, MapPin, QrCode, FileText } from "lucide-react";
 import { requireDelegatePage } from "@/lib/delegate-auth";
 import { repository } from "@/lib/repository";
 import { getEvent, eventDate } from "@/data/events";
 import { DelegateLogoutButton } from "@/components/delegate-logout-button";
+import { DelegateDocumentForm } from "@/components/delegate-document-form";
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Delegate dashboard",
@@ -19,7 +20,21 @@ function statusLabel(status: string) {
 }
 export default async function DelegateDashboard() {
   const session = await requireDelegatePage();
-  const views = await repository().delegateViews(session.email);
+  const repo = repository();
+  const views = await repo.delegateViews(session.email);
+  const committeePanels = await Promise.all(
+    views
+      .filter((v) => v.allocation)
+      .map(async (v) => {
+        const gsession = await repo.committeeSession(v.registration.event_id, v.allocation!.committee_id);
+        const state = await repo.snapshot();
+        const ownDocs = (state.documents ?? []).filter(
+          (d) => d.registration_id === v.registration.registration_id
+        );
+        const position = gsession.gsl.findIndex((g) => g.registration_id === v.registration.registration_id);
+        return { registrationId: v.registration.registration_id, gsession, ownDocs, position };
+      })
+  );
   return (
     <main id="main" className="delegate-dashboard">
       <header className="delegate-header">
@@ -85,6 +100,42 @@ export default async function DelegateDashboard() {
                         <QrCode size={16} /> View my Valora E-ID
                       </Link>
                     )}
+                    {v.allocation && (() => {
+                      const panel = committeePanels.find((p) => p.registrationId === v.registration.registration_id);
+                      if (!panel) return null;
+                      const { gsession, ownDocs, position } = panel;
+                      return (
+                        <div className="delegate-committee-panel">
+                          {position >= 0 && (
+                            <p className="delegate-gsl-position">
+                              Speakers list: <strong>{gsession.gsl[position].status}</strong>
+                              {gsession.gsl[position].status === "QUEUED" &&
+                                ` · ${gsession.gsl.slice(0, position).filter((g) => g.status === "QUEUED").length} ahead of you`}
+                            </p>
+                          )}
+                          {gsession.announcements[0] && (
+                            <p className="delegate-announcement">
+                              <span className="micro-label">LATEST ANNOUNCEMENT</span>
+                              {gsession.announcements[0].body}
+                            </p>
+                          )}
+                          <div className="delegate-doc-list">
+                            {ownDocs.map((d) => (
+                              <div className="delegate-doc-row" key={d.document_id}>
+                                <FileText size={14} />
+                                <span>{d.title}</span>
+                                <span className="status-badge">{d.status}</span>
+                              </div>
+                            ))}
+                          </div>
+                          <DelegateDocumentForm
+                            eventId={v.registration.event_id}
+                            committeeId={v.allocation.committee_id}
+                            registrationId={v.registration.registration_id}
+                          />
+                        </div>
+                      );
+                    })()}
                   </article>
                 );
               })}

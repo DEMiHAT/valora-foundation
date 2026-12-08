@@ -195,6 +195,105 @@ export interface PublicVolunteerCredential {
   status: "ACTIVE" | "REVOKED" | "EXPIRED";
   validUntil?: string;
 }
+export interface PresidingOfficer {
+  po_id: string;
+  name: string;
+  email: string;
+  photo?: string;
+  designation: string;
+  event_id: string;
+  committee_id: string;
+  munsAttended: number;
+  committeesChaired: string[];
+  experience: string;
+  awards: string[];
+  expertise: string[];
+  verified: boolean;
+  created_at: string;
+}
+export type GslEntryStatus = "QUEUED" | "SPEAKING" | "DONE" | "SKIPPED";
+export interface GslEntry {
+  registration_id: string;
+  name: string;
+  status: GslEntryStatus;
+}
+export interface SpeakingTimer {
+  durationMs: number;
+  startedAt?: string;
+  running: boolean;
+  remainingMs: number;
+}
+export interface CommitteeSession {
+  event_id: string;
+  committee_id: string;
+  gsl: GslEntry[];
+  timer: SpeakingTimer;
+  attendance: Record<string, "PRESENT" | "ABSENT">;
+  announcements: { id: string; body: string; at: string }[];
+}
+export type DocumentType =
+  | "POSITION_PAPER"
+  | "WORKING_PAPER"
+  | "DRAFT_RESOLUTION"
+  | "AMENDMENT"
+  | "FINAL_RESOLUTION";
+export type DocumentStatus = "SUBMITTED" | "APPROVED" | "REVISE" | "REJECTED";
+export interface DelegateDocument {
+  document_id: string;
+  event_id: string;
+  committee_id: string;
+  registration_id: string;
+  participant_name: string;
+  type: DocumentType;
+  title: string;
+  content: string;
+  link?: string;
+  status: DocumentStatus;
+  feedback?: string;
+  version: number;
+  submitted_at: string;
+  reviewed_at?: string;
+  reviewed_by?: string;
+}
+export type EvaluationStatus = "DRAFT" | "SUBMITTED" | "LOCKED";
+export interface EvaluationScores {
+  research: number;
+  diplomacy: number;
+  speaking: number;
+  negotiation: number;
+  resolution: number;
+}
+export interface Evaluation {
+  evaluation_id: string;
+  event_id: string;
+  committee_id: string;
+  registration_id: string;
+  participant_name: string;
+  po_id: string;
+  scores: EvaluationScores;
+  total: number;
+  awardNomination?: string;
+  status: EvaluationStatus;
+  updated_at: string;
+}
+export type ReimbursementStatus = "SUBMITTED" | "APPROVED" | "REJECTED" | "PAID";
+export interface ReimbursementItem {
+  category: "TRAVEL" | "ACCOMMODATION" | "LOCAL_TRANSPORT" | "OTHER";
+  description: string;
+  amount: number;
+  receiptLink?: string;
+}
+export interface Reimbursement {
+  reimbursement_id: string;
+  po_id: string;
+  event_id: string;
+  items: ReimbursementItem[];
+  total: number;
+  status: ReimbursementStatus;
+  note?: string;
+  submitted_at: string;
+  decided_at?: string;
+}
 export interface StoreState {
   participants: Participant[];
   registrations: Registration[];
@@ -204,6 +303,11 @@ export interface StoreState {
   outbox: EmailMessage[];
   volunteers: VolunteerRegistration[];
   managed_events: ManagedEvent[];
+  presiding_officers: PresidingOfficer[];
+  committee_sessions: CommitteeSession[];
+  documents: DelegateDocument[];
+  evaluations: Evaluation[];
+  reimbursements: Reimbursement[];
   counters: Record<string, number>;
   rateLimits: Record<string, { count: number; reset: number }>;
 }

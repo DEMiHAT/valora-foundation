@@ -42,6 +42,11 @@ export function emptyState(): DomainState {
     outbox: [],
     volunteers: [],
     managed_events: [],
+    presiding_officers: [],
+    committee_sessions: [],
+    documents: [],
+    evaluations: [],
+    reimbursements: [],
     counters: {},
     rateLimits: {},
     matrices: {},
@@ -158,7 +163,7 @@ export function volunteerCommand(
   audit(state, runtime, "volunteer-created", record.volunteer_id, actor, record.name);
   return record;
 }
-function findEvent(events: FoundationEvent[], id: string) {
+export function findEvent(events: FoundationEvent[], id: string) {
   const e = events.find((e) => e.id === id);
   if (!e) throw new DomainError("NOT_FOUND", "Event not found.", 404);
   return e;
@@ -195,7 +200,7 @@ export function delegateViews(
     .map((r) => view(state, r.registration_id))
     .sort((a, b) => b.registration.created_at.localeCompare(a.registration.created_at));
 }
-function audit(
+export function audit(
   state: DomainState,
   runtime: Runtime,
   action: string,
